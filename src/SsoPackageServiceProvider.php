@@ -101,8 +101,13 @@ class SsoPackageServiceProvider extends ServiceProvider
 
         // Tambahkan \Illuminate\Support\Facades\ di depan View
         View::composer('*', function ($view) {
+            // Composer ini jalan untuk setiap view (puluhan per halaman). Dengan cache store database setiap
+            // pembacaan = satu query, jadi di Laravel 12+ dibaca lewat cache memo: sekali per request/job.
+            // Laravel lama (tanpa Cache::memo) tetap memakai cache biasa.
+            $cache = method_exists(cache(), 'memo') ? cache()->memo() : cache();
+
             // PERBAIKAN: Kita simpan ke cache dalam bentuk ARRAY murni, bukan objek Collection
-            $settingsArray = cache()->remember('appearance_settings_array', 3600, function () {
+            $settingsArray = $cache->remember('appearance_settings_array', 3600, function () {
                 return DashboardSettings::where('group', 'appearance')
                     ->get(['key', 'value']) // Ambil kolom yang dibutuhkan saja
                     ->pluck('value', 'key')  // Langsung ubah jadi ['key' => 'value']
